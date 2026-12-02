@@ -1,0 +1,233 @@
+[
+ {
+  "fold": 0,
+  "held_out": "capture1-rsa",
+  "train": [
+   "capture1-rsa1",
+   "capture1-ecdsa"
+  ],
+  "threshold_p99": 0.11062078066512156,
+  "n_train_packets": 3600,
+  "configs": {
+   "Held-out classical": {
+    "files": [
+     "capture1-rsa"
+    ],
+    "median_rmse": 0.09576873622733757,
+    "pkt_alert_rate": 0.37777777777777777,
+    "n_pkts": 45
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "median_rmse": 0.14063532806037027,
+    "median_rmse_per_file": [
+     0.1397128821466955,
+     0.14155777397404506
+    ],
+    "ratio_vs_heldout": 1.4684889202936495,
+    "auc_vs_heldout": 0.6933806146572103,
+    "pkt_alert_rate": 0.5957446808510638,
+    "pkt_alert_rate_per_file": [
+     0.5957446808510638,
+     0.5957446808510638
+    ],
+    "n_pkts": 94
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "median_rmse": 0.27577858100283903,
+    "median_rmse_per_file": [
+     0.2752776036033838,
+     0.2762795584022943
+    ],
+    "ratio_vs_heldout": 2.8796305753496716,
+    "auc_vs_heldout": 0.9305010893246187,
+    "pkt_alert_rate": 0.9607843137254902,
+    "pkt_alert_rate_per_file": [
+     0.9607843137254902,
+     0.9607843137254902
+    ],
+    "n_pkts": 102
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "median_rmse": 1.9500588396259713,
+    "median_rmse_per_file": [
+     1.9348370751668003,
+     1.9579174649547701
+    ],
+    "ratio_vs_heldout": 20.362165320808725,
+    "auc_vs_heldout": 0.976525821596244,
+    "pkt_alert_rate": 0.971830985915493,
+    "pkt_alert_rate_per_file": [
+     0.971830985915493,
+     0.971830985915493
+    ],
+    "n_pkts": 142
+   }
+  }
+ },
+ {
+  "fold": 1,
+  "held_out": "capture1-rsa1",
+  "train": [
+   "capture1-rsa",
+   "capture1-ecdsa"
+  ],
+  "threshold_p99": 0.1375882372712229,
+  "n_train_packets": 3600,
+  "configs": {
+   "Held-out classical": {
+    "files": [
+     "capture1-rsa1"
+    ],
+    "median_rmse": 0.08762884172218749,
+    "pkt_alert_rate": 0.3111111111111111,
+    "n_pkts": 45
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "median_rmse": 0.14205553576311944,
+    "median_rmse_per_file": [
+     0.14205553576311944,
+     0.14205553576311944
+    ],
+    "ratio_vs_heldout": 1.6211047980467737,
+    "auc_vs_heldout": 0.708274231678487,
+    "pkt_alert_rate": 0.5106382978723404,
+    "pkt_alert_rate_per_file": [
+     0.5106382978723404,
+     0.5106382978723404
+    ],
+    "n_pkts": 94
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "median_rmse": 0.2751021842893646,
+    "median_rmse_per_file": [
+     0.2747085073260285,
+     0.2754958612527007
+    ],
+    "ratio_vs_heldout": 3.139402266225655,
+    "auc_vs_heldout": 0.9287581699346406,
+    "pkt_alert_rate": 0.9411764705882353,
+    "pkt_alert_rate_per_file": [
+     0.9411764705882353,
+     0.9411764705882353
+    ],
+    "n_pkts": 102
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "median_rmse": 1.9301818745259292,
+    "median_rmse_per_file": [
+     1.9136394118669129,
+     1.9382997219629239
+    ],
+    "ratio_vs_heldout": 22.026787489046658,
+    "auc_vs_heldout": 0.9784037558685446,
+    "pkt_alert_rate": 0.9577464788732394,
+    "pkt_alert_rate_per_file": [
+     0.9577464788732394,
+     0.9577464788732394
+    ],
+    "n_pkts": 142
+   }
+  }
+ },
+ {
+  "fold": 2,
+  "held_out": "capture1-ecdsa",
+  "train": [
+   "capture1-rsa",
+   "capture1-rsa1"
+  ],
+  "threshold_p99": 0.09608610906709796,
+  "n_train_packets": 3600,
+  "configs": {
+   "Held-out classical": {
+    "files": [
+     "capture1-ecdsa"
+    ],
+    "median_rmse": 0.10146998322456276,
+    "pkt_alert_rate": 0.5333333333333333,
+    "n_pkts": 45
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "median_rmse": 0.12333062959939126,
+    "median_rmse_per_file": [
+     0.12187832255356815,
+     0.12478293664521437
+    ],
+    "ratio_vs_heldout": 1.2154395386707495,
+    "auc_vs_heldout": 0.6262411347517731,
+    "pkt_alert_rate": 0.6808510638297872,
+    "pkt_alert_rate_per_file": [
+     0.6808510638297872,
+     0.6808510638297872
+    ],
+    "n_pkts": 94
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "median_rmse": 0.2569732617891375,
+    "median_rmse_per_file": [
+     0.2564624116084232,
+     0.2574841119698518
+    ],
+    "ratio_vs_heldout": 2.532505216054201,
+    "auc_vs_heldout": 0.9313725490196079,
+    "pkt_alert_rate": 1.0,
+    "pkt_alert_rate_per_file": [
+     1.0,
+     1.0
+    ],
+    "n_pkts": 102
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "median_rmse": 2.1211403076804,
+    "median_rmse_per_file": [
+     2.040714334263235,
+     2.185443872447123
+    ],
+    "ratio_vs_heldout": 20.904116077225655,
+    "auc_vs_heldout": 0.9769953051643192,
+    "pkt_alert_rate": 1.0,
+    "pkt_alert_rate_per_file": [
+     1.0,
+     1.0
+    ],
+    "n_pkts": 142
+   }
+  }
+ }
+]

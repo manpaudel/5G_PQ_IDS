@@ -1,0 +1,668 @@
+[
+ {
+  "variant": "flood",
+  "reseg": true,
+  "fold": 0,
+  "held_out": "capture1-rsa",
+  "seed": 777,
+  "n_train_segments": 60,
+  "val": {
+   "TPR": 1.0,
+   "FPR": 0.0003873716831299632,
+   "n_attack": 837,
+   "n_benign": 5163
+  },
+  "test": {
+   "Held-out classical": {
+    "files": [
+     "capture1-rsa"
+    ],
+    "pkt_flag": 0.001925925925925926,
+    "replay_flag": 0.023809523809523808,
+    "median_logit": -2.0977799892425537,
+    "n_pkts": 13500,
+    "n_replays": 294
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "pkt_flag": 0.06328571428571428,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.06314285714285714,
+     0.06342857142857143
+    ],
+    "median_logit": -2.158501148223877,
+    "auc_vs_heldout": 0.40910849603174604,
+    "n_pkts": 28000,
+    "n_replays": 584
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "pkt_flag": 0.11061290322580644,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.11529032258064516,
+     0.10593548387096774
+    ],
+    "median_logit": -2.147782564163208,
+    "auc_vs_heldout": 0.47726052807646363,
+    "n_pkts": 31000,
+    "n_replays": 586
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "pkt_flag": 0.4706326530612245,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.47061224489795916,
+     0.4706530612244898
+    ],
+    "median_logit": -1.7845582962036133,
+    "auc_vs_heldout": 0.6235426243386243,
+    "n_pkts": 49000,
+    "n_replays": 592
+   }
+  }
+ },
+ {
+  "variant": "flood",
+  "reseg": true,
+  "fold": 0,
+  "held_out": "capture1-rsa",
+  "seed": 1,
+  "n_train_segments": 60,
+  "val": {
+   "TPR": 1.0,
+   "FPR": 0.0,
+   "n_attack": 2911,
+   "n_benign": 3089
+  },
+  "test": {
+   "Held-out classical": {
+    "files": [
+     "capture1-rsa"
+    ],
+    "pkt_flag": 0.00014814814814814815,
+    "replay_flag": 0.006802721088435374,
+    "median_logit": -2.6316044330596924,
+    "n_pkts": 13500,
+    "n_replays": 294
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "pkt_flag": 0.021392857142857144,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.02142857142857143,
+     0.021357142857142856
+    ],
+    "median_logit": -2.5971875190734863,
+    "auc_vs_heldout": 0.5459141283068782,
+    "n_pkts": 28000,
+    "n_replays": 584
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "pkt_flag": 0.09938709677419355,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.11348387096774193,
+     0.08529032258064516
+    ],
+    "median_logit": -2.603843927383423,
+    "auc_vs_heldout": 0.564498221027479,
+    "n_pkts": 31000,
+    "n_replays": 586
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "pkt_flag": 0.44263265306122446,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.43955102040816324,
+     0.44571428571428573
+    ],
+    "median_logit": -2.3080012798309326,
+    "auc_vs_heldout": 0.6967934527588813,
+    "n_pkts": 49000,
+    "n_replays": 592
+   }
+  }
+ },
+ {
+  "variant": "flood",
+  "reseg": true,
+  "fold": 0,
+  "held_out": "capture1-rsa",
+  "seed": 2,
+  "n_train_segments": 60,
+  "val": {
+   "TPR": 1.0,
+   "FPR": 0.001095890410958904,
+   "n_attack": 2350,
+   "n_benign": 3650
+  },
+  "test": {
+   "Held-out classical": {
+    "files": [
+     "capture1-rsa"
+    ],
+    "pkt_flag": 0.0,
+    "replay_flag": 0.0,
+    "median_logit": -2.5833334922790527,
+    "n_pkts": 13500,
+    "n_replays": 294
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "pkt_flag": 0.0006428571428571429,
+    "replay_flag": 0.0136986301369863,
+    "pkt_flag_per_file": [
+     0.0005714285714285715,
+     0.0007142857142857143
+    ],
+    "median_logit": -2.57429838180542,
+    "auc_vs_heldout": 0.5278218068783068,
+    "n_pkts": 28000,
+    "n_replays": 584
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "pkt_flag": 0.0666774193548387,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.057161290322580646,
+     0.07619354838709677
+    ],
+    "median_logit": -2.5546255111694336,
+    "auc_vs_heldout": 0.5969617371565114,
+    "n_pkts": 31000,
+    "n_replays": 586
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "pkt_flag": 0.4159591836734694,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.434,
+     0.39791836734693875
+    ],
+    "median_logit": -2.40362548828125,
+    "auc_vs_heldout": 0.6739302879818594,
+    "n_pkts": 49000,
+    "n_replays": 592
+   }
+  }
+ },
+ {
+  "variant": "flood",
+  "reseg": true,
+  "fold": 1,
+  "held_out": "capture1-rsa1",
+  "seed": 777,
+  "n_train_segments": 60,
+  "val": {
+   "TPR": 1.0,
+   "FPR": 0.0011668611435239206,
+   "n_attack": 2572,
+   "n_benign": 3428
+  },
+  "test": {
+   "Held-out classical": {
+    "files": [
+     "capture1-rsa1"
+    ],
+    "pkt_flag": 7.407407407407407e-05,
+    "replay_flag": 0.003401360544217687,
+    "median_logit": -2.182103395462036,
+    "n_pkts": 13500,
+    "n_replays": 294
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "pkt_flag": 0.031785714285714285,
+    "replay_flag": 0.5068493150684932,
+    "pkt_flag_per_file": [
+     0.0008571428571428571,
+     0.06271428571428571
+    ],
+    "median_logit": -2.177537679672241,
+    "auc_vs_heldout": 0.544775746031746,
+    "n_pkts": 28000,
+    "n_replays": 584
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "pkt_flag": 0.0757741935483871,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.07580645161290323,
+     0.07574193548387097
+    ],
+    "median_logit": -2.1684677600860596,
+    "auc_vs_heldout": 0.5764106618876942,
+    "n_pkts": 31000,
+    "n_replays": 586
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "pkt_flag": 0.40040816326530615,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.43412244897959185,
+     0.3666938775510204
+    ],
+    "median_logit": -1.9799038171768188,
+    "auc_vs_heldout": 0.7442730302343159,
+    "n_pkts": 49000,
+    "n_replays": 592
+   }
+  }
+ },
+ {
+  "variant": "flood",
+  "reseg": true,
+  "fold": 1,
+  "held_out": "capture1-rsa1",
+  "seed": 1,
+  "n_train_segments": 60,
+  "val": {
+   "TPR": 0.9978998949947497,
+   "FPR": 0.0006363347120585428,
+   "n_attack": 2857,
+   "n_benign": 3143
+  },
+  "test": {
+   "Held-out classical": {
+    "files": [
+     "capture1-rsa1"
+    ],
+    "pkt_flag": 0.0,
+    "replay_flag": 0.0,
+    "median_logit": -2.5334184169769287,
+    "n_pkts": 13500,
+    "n_replays": 294
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "pkt_flag": 0.041928571428571426,
+    "replay_flag": 0.9931506849315068,
+    "pkt_flag_per_file": [
+     0.04185714285714286,
+     0.042
+    ],
+    "median_logit": -2.4973747730255127,
+    "auc_vs_heldout": 0.5948107619047619,
+    "n_pkts": 28000,
+    "n_replays": 584
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "pkt_flag": 0.12287096774193548,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.13238709677419355,
+     0.11335483870967741
+    ],
+    "median_logit": -2.518939971923828,
+    "auc_vs_heldout": 0.5792495400238947,
+    "n_pkts": 31000,
+    "n_replays": 586
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "pkt_flag": 0.4757959183673469,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.482,
+     0.4695918367346939
+    ],
+    "median_logit": -1.9450170993804932,
+    "auc_vs_heldout": 0.6978763030990175,
+    "n_pkts": 49000,
+    "n_replays": 592
+   }
+  }
+ },
+ {
+  "variant": "flood",
+  "reseg": true,
+  "fold": 1,
+  "held_out": "capture1-rsa1",
+  "seed": 2,
+  "n_train_segments": 60,
+  "val": {
+   "TPR": 1.0,
+   "FPR": 0.0,
+   "n_attack": 3066,
+   "n_benign": 2934
+  },
+  "test": {
+   "Held-out classical": {
+    "files": [
+     "capture1-rsa1"
+    ],
+    "pkt_flag": 0.00014814814814814815,
+    "replay_flag": 0.003401360544217687,
+    "median_logit": -2.5199921131134033,
+    "n_pkts": 13500,
+    "n_replays": 294
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "pkt_flag": 0.00014285714285714287,
+    "replay_flag": 0.00684931506849315,
+    "pkt_flag_per_file": [
+     0.00014285714285714287,
+     0.00014285714285714287
+    ],
+    "median_logit": -2.50423264503479,
+    "auc_vs_heldout": 0.545882253968254,
+    "n_pkts": 28000,
+    "n_replays": 584
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "pkt_flag": 0.12209677419354839,
+    "replay_flag": 0.9982935153583617,
+    "pkt_flag_per_file": [
+     0.15025806451612903,
+     0.09393548387096774
+    ],
+    "median_logit": -2.5103273391723633,
+    "auc_vs_heldout": 0.5184700621266428,
+    "n_pkts": 31000,
+    "n_replays": 586
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "pkt_flag": 0.46010204081632655,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.4757959183673469,
+     0.44440816326530613
+    ],
+    "median_logit": -2.3246889114379883,
+    "auc_vs_heldout": 0.616949052154195,
+    "n_pkts": 49000,
+    "n_replays": 592
+   }
+  }
+ },
+ {
+  "variant": "flood",
+  "reseg": true,
+  "fold": 2,
+  "held_out": "capture1-ecdsa",
+  "seed": 777,
+  "n_train_segments": 61,
+  "val": {
+   "TPR": 1.0,
+   "FPR": 0.0009132420091324201,
+   "n_attack": 2120,
+   "n_benign": 4380
+  },
+  "test": {
+   "Held-out classical": {
+    "files": [
+     "capture1-ecdsa"
+    ],
+    "pkt_flag": 0.0,
+    "replay_flag": 0.0,
+    "median_logit": -2.3095390796661377,
+    "n_pkts": 13000,
+    "n_replays": 289
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "pkt_flag": 0.041749999999999995,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.04164285714285714,
+     0.04185714285714286
+    ],
+    "median_logit": -2.2912662029266357,
+    "auc_vs_heldout": 0.5445942074175824,
+    "n_pkts": 28000,
+    "n_replays": 584
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "pkt_flag": 0.00564516129032258,
+    "replay_flag": 0.26791808873720135,
+    "pkt_flag_per_file": [
+     0.010451612903225806,
+     0.0008387096774193549
+    ],
+    "median_logit": -2.2826900482177734,
+    "auc_vs_heldout": 0.5719692034739454,
+    "n_pkts": 31000,
+    "n_replays": 586
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "pkt_flag": 0.1492857142857143,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.15857142857142856,
+     0.14
+    ],
+    "median_logit": -2.219478130340576,
+    "auc_vs_heldout": 0.6360296326530612,
+    "n_pkts": 49000,
+    "n_replays": 592
+   }
+  }
+ },
+ {
+  "variant": "flood",
+  "reseg": true,
+  "fold": 2,
+  "held_out": "capture1-ecdsa",
+  "seed": 1,
+  "n_train_segments": 61,
+  "val": {
+   "TPR": 1.0,
+   "FPR": 0.0009551098376313276,
+   "n_attack": 2312,
+   "n_benign": 4188
+  },
+  "test": {
+   "Held-out classical": {
+    "files": [
+     "capture1-ecdsa"
+    ],
+    "pkt_flag": 0.0,
+    "replay_flag": 0.0,
+    "median_logit": -2.581163167953491,
+    "n_pkts": 13000,
+    "n_replays": 289
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "pkt_flag": 0.07471428571428572,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.06485714285714286,
+     0.08457142857142858
+    ],
+    "median_logit": -2.5473339557647705,
+    "auc_vs_heldout": 0.6079530247252747,
+    "n_pkts": 28000,
+    "n_replays": 584
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "pkt_flag": 0.09512903225806452,
+    "replay_flag": 0.9982935153583617,
+    "pkt_flag_per_file": [
+     0.10470967741935484,
+     0.08554838709677419
+    ],
+    "median_logit": -2.535715341567993,
+    "auc_vs_heldout": 0.6493686724565756,
+    "n_pkts": 31000,
+    "n_replays": 586
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "pkt_flag": 0.46655102040816326,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.47612244897959183,
+     0.4569795918367347
+    ],
+    "median_logit": -1.7762190103530884,
+    "auc_vs_heldout": 0.7569038210361068,
+    "n_pkts": 49000,
+    "n_replays": 592
+   }
+  }
+ },
+ {
+  "variant": "flood",
+  "reseg": true,
+  "fold": 2,
+  "held_out": "capture1-ecdsa",
+  "seed": 2,
+  "n_train_segments": 61,
+  "val": {
+   "TPR": 1.0,
+   "FPR": 0.0006690454950936663,
+   "n_attack": 2016,
+   "n_benign": 4484
+  },
+  "test": {
+   "Held-out classical": {
+    "files": [
+     "capture1-ecdsa"
+    ],
+    "pkt_flag": 0.0006923076923076923,
+    "replay_flag": 0.031141868512110725,
+    "median_logit": -2.614741086959839,
+    "n_pkts": 13000,
+    "n_replays": 289
+   },
+   "Falcon-512": {
+    "files": [
+     "capture1-falcon",
+     "capture1-falcon1"
+    ],
+    "pkt_flag": 0.07435714285714286,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.06392857142857143,
+     0.08478571428571428
+    ],
+    "median_logit": -2.574540138244629,
+    "auc_vs_heldout": 0.5658777445054946,
+    "n_pkts": 28000,
+    "n_replays": 584
+   },
+   "Dilithium2": {
+    "files": [
+     "capture1-dili",
+     "capture1-dili1"
+    ],
+    "pkt_flag": 0.09551612903225806,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.11425806451612903,
+     0.07677419354838709
+    ],
+    "median_logit": -2.5605216026306152,
+    "auc_vs_heldout": 0.6086750049627792,
+    "n_pkts": 31000,
+    "n_replays": 586
+   },
+   "SPHINCS+": {
+    "files": [
+     "capture1-sphincs",
+     "capture1-sphincs1"
+    ],
+    "pkt_flag": 0.33248979591836736,
+    "replay_flag": 1.0,
+    "pkt_flag_per_file": [
+     0.3803673469387755,
+     0.28461224489795917
+    ],
+    "median_logit": -2.3080599308013916,
+    "auc_vs_heldout": 0.6900772409733124,
+    "n_pkts": 49000,
+    "n_replays": 592
+   }
+  }
+ }
+]

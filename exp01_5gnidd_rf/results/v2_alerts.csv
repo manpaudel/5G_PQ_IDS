@@ -1,0 +1,6 @@
+capture,role,Proto,SrcAddr,Sport,DstAddr,Dport,TotPkts,TotBytes,p_v2
+ecdsatls2.pcap,SSH,tcp,14.40.109.229,51949.0,10.138.0.5,22.0,1,54,0.55
+ecdsatls2.pcap,SSH,tcp,14.40.109.229,61018.0,10.138.0.5,22.0,28,4748,0.92
+falcon5.pcap,SSH,tcp,183.81.169.238,45894.0,10.138.0.5,22.0,2,132,0.71
+falcon5.pcap,SSH,tcp,183.81.169.238,45914.0,10.138.0.5,22.0,22,4358,1.0
+tls_handshake_5g.pcap,TLS tunnel,tcp,192.168.68.131,49030.0,10.0.0.3,443.0,3,172,0.51

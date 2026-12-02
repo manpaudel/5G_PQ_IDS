@@ -1,0 +1,92 @@
+[
+ {
+  "fold": 0,
+  "single_timeline_order": [
+   "capture1-rsa",
+   "capture1-sphincs",
+   "capture1-falcon",
+   "capture1-dili",
+   "capture1-sphincs1",
+   "capture1-falcon1",
+   "capture1-dili1"
+  ],
+  "median_rmse_single_timeline": {
+   "capture1-rsa": 0.09576873622733757,
+   "capture1-sphincs": 1.93110355304196,
+   "capture1-falcon": 1.6553364510861348,
+   "capture1-dili": 1.6370724767484477,
+   "capture1-sphincs1": 3.082138759734662,
+   "capture1-falcon1": 2.7512747553773327,
+   "capture1-dili1": 2.6383127143410032
+  },
+  "median_rmse_own_timeline": {
+   "capture1-rsa": 0.09576873622733757,
+   "capture1-sphincs": 1.9348370751668003,
+   "capture1-falcon": 0.1397128821466955,
+   "capture1-dili": 0.2752776036033838,
+   "capture1-sphincs1": 1.9579174649547701,
+   "capture1-falcon1": 0.14155777397404506,
+   "capture1-dili1": 0.2762795584022943
+  }
+ },
+ {
+  "fold": 1,
+  "single_timeline_order": [
+   "capture1-rsa1",
+   "capture1-sphincs",
+   "capture1-falcon",
+   "capture1-dili",
+   "capture1-sphincs1",
+   "capture1-falcon1",
+   "capture1-dili1"
+  ],
+  "median_rmse_single_timeline": {
+   "capture1-rsa1": 0.08762884172218749,
+   "capture1-sphincs": 1.942987986281935,
+   "capture1-falcon": 1.6536227853907886,
+   "capture1-dili": 1.633986610942627,
+   "capture1-sphincs1": 3.1022868846266047,
+   "capture1-falcon1": 2.7687582142850764,
+   "capture1-dili1": 2.6513407931095263
+  },
+  "median_rmse_own_timeline": {
+   "capture1-rsa1": 0.08762884172218749,
+   "capture1-sphincs": 1.9136394118669129,
+   "capture1-falcon": 0.14205553576311944,
+   "capture1-dili": 0.2747085073260285,
+   "capture1-sphincs1": 1.9382997219629239,
+   "capture1-falcon1": 0.14205553576311944,
+   "capture1-dili1": 0.2754958612527007
+  }
+ },
+ {
+  "fold": 2,
+  "single_timeline_order": [
+   "capture1-ecdsa",
+   "capture1-sphincs",
+   "capture1-falcon",
+   "capture1-dili",
+   "capture1-sphincs1",
+   "capture1-falcon1",
+   "capture1-dili1"
+  ],
+  "median_rmse_single_timeline": {
+   "capture1-ecdsa": 0.10146998322456276,
+   "capture1-sphincs": 2.052489137683608,
+   "capture1-falcon": 1.760467927346554,
+   "capture1-dili": 1.6938909515120404,
+   "capture1-sphincs1": 3.439180461961994,
+   "capture1-falcon1": 3.1065078209776718,
+   "capture1-dili1": 2.9472023028470953
+  },
+  "median_rmse_own_timeline": {
+   "capture1-ecdsa": 0.10146998322456276,
+   "capture1-sphincs": 2.040714334263235,
+   "capture1-falcon": 0.12187832255356815,
+   "capture1-dili": 0.2564624116084232,
+   "capture1-sphincs1": 2.185443872447123,
+   "capture1-falcon1": 0.12478293664521437,
+   "capture1-dili1": 0.2574841119698518
+  }
+ }
+]

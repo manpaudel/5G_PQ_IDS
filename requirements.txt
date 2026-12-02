@@ -1,0 +1,9 @@
+numpy>=2.0
+scipy
+pandas
+scikit-learn
+joblib
+dpkt
+torch
+matplotlib
+cython

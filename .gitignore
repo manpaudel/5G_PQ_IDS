@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.argus
+*.tmp.pcap
+venv*/
+.DS_Store

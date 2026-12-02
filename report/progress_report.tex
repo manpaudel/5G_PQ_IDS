@@ -1,0 +1,442 @@
+% ==========================================================================
+%  Final report
+%  Analysis of Intrusion Detection Systems for 5G Networks
+%  During the Post-Quantum TLS Migration
+%  Compile: pdflatex -> bibtex -> pdflatex -> pdflatex  (IEEEtran class)
+%  Needs: figures/proposed_research.pdf, figures/nrf_scp_ratio.png,
+%         references_v2.bib with the entry in references_v2_additions.bib appended
+%  Code, data and results: pq_ids_experiments.zip (see its README.md)
+% ==========================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,multirow,makecell}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian,english]{babel}
+
+
+\begin{document}
+
+\title{Analysis of Intrusion Detection Systems for 5G Networks During the Post-Quantum TLS Migration}
+
+\author{
+  \IEEEauthorblockN{Manish Paudel, Canan Koltak, and Prasanth Reddy Vemireddy
+}
+  \IEEEauthorblockA{Department of Computer Science\\
+  Virginia Commonwealth University, Richmond, Virginia, USA\\
+  \{paudelm, koltakce, vemireddyp\}@vcu.edu}
+}
+
+
+\maketitle
+
+% ==========================================================================
+\begin{abstract}
+Intrusion detection systems (IDS) that monitor encrypted traffic cannot read payloads. They classify traffic by its shape: plaintext handshake fields, byte and packet counts, packet-length sequences, and timing. The migration of TLS to post-quantum cryptography (PQC) changes exactly these observables while leaving the meaning of the traffic unchanged. In our 5G control-plane testbed, a single network-function registration grew from 15,778 bytes with RSA to 59,392 bytes with SPHINCS$^+$. We ran three published IDS on benign classical and post-quantum TLS captures from this testbed. A Random Forest trained on the public 5G-NIDD dataset raised no false positives, but its score stayed flat while server-to-client bytes grew eightfold; it is \emph{blind} to the change and relies on TTL and record-index artifacts. Kitsune, an unsupervised detector trained on our classical traffic, scored post-quantum traffic as increasingly anomalous with signature size (AUC against held-out classical traffic: Falcon 0.63--0.71, Dilithium 0.93, SPHINCS$^+$ 0.98). Exosphere, a supervised packet-length detector, almost never flagged classical handshakes but raised an alert on nearly every post-quantum handshake, because a post-quantum certificate flight looks like a short flood. Both are \emph{brittle}. All three fail for the same reason: none has a variable for the cryptographic state of a connection. We propose crypto-state-aware detection, which infers the state from the handshake, predicts the overhead that the algorithm should add, and scores only the unexplained residual. An IDS built this way treats post-quantum cryptography as a measured, predictable variable rather than an unexplained anomaly.
+\end{abstract}
+
+\begin{IEEEkeywords}
+5G, intrusion detection, post-quantum cryptography, TLS, encrypted traffic analysis, distribution shift, machine learning
+\end{IEEEkeywords}
+
+% ==========================================================================
+\section{Problem Statement}
+% ==========================================================================
+NIST finalized its first post-quantum standards in August 2024~\cite{avanzi2024module,dang2024module,cooper2024stateless} and plans to deprecate 112-bit-security RSA and elliptic-curve algorithms after 2030 and disallow them after 2035~\cite{moody2024transition}. 3GPP is studying how to move 5G security protocols to PQC~\cite{etsi_tr_133_938_v19_2_0}. For several years, 5G control-plane links will therefore carry a mixture of unprotected, classical-TLS, hybrid and fully post-quantum connections.
+
+Network IDS that operate on encrypted traffic rely on handshake fields, flow volume, packet-length sequences and timing~\cite{anderson2018deciphering,Althouse2017ja3}. Post-quantum TLS changes all of these for \emph{benign} traffic. Because attacks are rare, even a small rise in false positives makes most alerts false~\cite{axelsson2000base}; loosening thresholds instead creates blind spots in which attacks can hide. Recent work shows that encrypted-traffic classifiers trained on classical traffic lose 32--75\% of their accuracy on post-quantum traffic~\cite{li2026colossus} and that existing IDS fail to detect post-quantum handshake-exhaustion attacks~\cite{lee2026security}. No study has measured or addressed this problem in the 5G control plane.
+
+We study two failure modes:
+\begin{itemize}
+  \item \textbf{Brittle:} an IDS whose features capture handshake size and timing, and whose notion of ``normal'' or ``attack'' was learned from classical traffic, raises false alarms on benign post-quantum traffic, increasingly so with signature size.
+  \item \textbf{Blind:} an IDS whose features do not capture handshake size, such as a supervised model trained on a public dataset, raises no false alarms but cannot react to post-quantum traffic. Such a detector is unlikely to detect attacks that exploit post-quantum handshakes.
+\end{itemize}
+
+This project addresses three questions:
+\begin{itemize}
+  \item \textbf{RQ1 (Brittle):} How much does the false-positive rate of an IDS that sees handshake size, trained on classical 5G control-plane traffic, increase on benign traffic for each post-quantum signature algorithm?
+  \item \textbf{RQ2 (Blind):} Does a supervised IDS trained on a public 5G dataset react to post-quantum traffic, and which of its features explain its behavior?
+  \item \textbf{RQ3 (Solution):} Can a detector that knows each connection's cryptographic state separate the change that post-quantum cryptography predicts from the change that an attacker causes?
+\end{itemize}
+We answer RQ1 and RQ2 with three published detectors run on our testbed captures, and answer RQ3 with a detection design derived from their failures.
+
+% ==========================================================================
+\section{Introduction}
+% ==========================================================================
+Intrusion detection monitors network or host events for signs of attacks~\cite{scarfone2007guide,denning1987intrusion}. Signature-based IDS match known attack patterns~\cite{roesch1999snort}; anomaly-based IDS learn a profile of normal behavior and flag deviations~\cite{mirsky2018kitsune}. Payload signatures no longer see most traffic: the share of Chrome page loads over HTTPS reached 95--99\% by around 2020. Anderson and McGrew showed that malicious TLS traffic can nevertheless be detected without decryption, using the plaintext handshake, the sequence of packet lengths and inter-arrival times, and byte distributions~\cite{anderson2016identifying,anderson2018deciphering}. Client fingerprints such as JA3 and JA4 summarize the handshake fields~\cite{Althouse2017ja3,althouse2023ja4+}.
+
+The usefulness of any IDS is governed by the base rate of attacks $\pi$~\cite{axelsson2000base}. The probability that an alert is a real attack is
+\begin{equation}
+P(y{=}1\mid\hat y{=}1)=\frac{\pi\,\mathrm{TPR}}{\pi\,\mathrm{TPR}+(1-\pi)\,\mathrm{FPR}}.
+\label{eq:bayes}
+\end{equation}
+With illustrative values $\pi=1\%$, $\mathrm{TPR}=0.95$ and $\mathrm{FPR}=5\%$, only 16.1\% of alerts are real. Small increases in FPR therefore cause large drops in precision.
+
+Post-quantum TLS enlarges exactly the fields these detectors measure. In TLS~1.3 the key-exchange bytes are $K=|ks_c|+|ks_s|$: 64 bytes for X25519 and 2,336 bytes for the hybrid X25519MLKEM768 group~\cite{kwiatkowski2024post}. A handshake carrying $n_{pk}$ public keys and $n_{sig}$ signatures carries
+\begin{equation}
+A=n_{pk}\,|pk|+n_{sig}\,|sig|
+\label{eq:auth}
+\end{equation}
+authentication bytes. An ML-DSA-44 public key is 1,312 bytes and its signature 2,420 bytes, versus 64 bytes each for ECDSA P-256~\cite{westerbaan2024look}. On the web, Cloudflare estimates that ML-DSA adds 14.7\,kB and SLH-DSA 39\,kB to a handshake~\cite{westerbaan2024look}. Deployed middleboxes already fail on such handshakes: Cloudflare observed failure thresholds at 10\,kB and 30\,kB of extra handshake data~\cite{westerbaan2021sizing}, and enabling hybrid key exchange in Chrome~124 broke connections through several vendors' firewalls~\cite{bleeping2024chrome}.
+
+The 5G core exchanges control-plane messages between network functions (NFs) over service-based interfaces that 3GPP protects with TLS~\cite{etsi_ts_133_501_v18_9_0}. In our prior work we integrated post-quantum TLS into the 5G control plane with VPN-over-TLS tunnels between the NRF and SCP, the AMF and gNB, and the gNB and UE~\cite{hanna2024integrating}. That work measured performance only; it did not examine how the new traffic affects security monitoring. Control-plane flows are short signaling exchanges dominated by the handshake, so the relative change caused by post-quantum TLS is far larger than on the web, where a handshake is a small part of a large download.
+
+This project treats the problem as a data science problem: a label-preserving distribution shift in the benign class. Its contributions are (1)~a labeled set of classical and post-quantum 5G control-plane captures, (2)~a statistical measurement of how three published IDS behave on benign post-quantum traffic, and (3)~a crypto-state-aware detection design that addresses the common cause of their failures.
+
+\textit{Organization.} Section~\ref{sec:progress} describes the data audit and three experiments: a supervised IDS trained on 5G-NIDD, the unsupervised anomaly detector Kitsune, and the packet-length detector Exosphere. Section~\ref{sec:discussion} explains why each detector succeeded or failed and presents the proposed solution. Section~\ref{sec:future} states the limitations of the study and future work. All code, data and results are packaged with a README so that every number in this report can be reproduced.
+
+% ==========================================================================
+\section{Literature Survey}
+% ==========================================================================
+\subsection{Existing System}
+
+\textit{Encrypted-traffic intrusion detection.} Anderson et al.\ studied millions of TLS flows and 18 malware families and showed that client cryptographic parameters, packet-length and timing sequences, and byte distributions separate malicious from benign TLS without decryption~\cite{anderson2018deciphering}. They later showed that such classifiers must account for noisy labels and non-stationary traffic~\cite{anderson2017machine}. Exosphere detects flooding attacks inside fully encrypted tunnels from packet lengths and timing alone, using a deep semantic-segmentation network~\cite{fu2024exosphere}. General critiques of machine-learning IDS are also relevant: detectors must find novel activity rather than similarities~\cite{sommer2010outside}; evaluations suffer from recurring pitfalls such as sampling bias and spurious correlations, identified in a study of 30 top-venue papers~\cite{arp2022and}; and the widely used CICIDS2017 dataset contained more than 25\% meaningless artefact flows and labels assigned only by time window~\cite{engelen2021troubleshooting}.
+
+\textit{Intrusion detection datasets for 5G.} 5G-NIDD provides 1,215,890 labeled flows (477,737 benign, 738,153 malicious) captured on a real 5G test network, with flooding, slow-rate DoS and scanning attacks~\cite{samarakoon20225g,ghani2023critical}. It was captured before any post-quantum deployment and contains no post-quantum TLS traffic.
+
+\textit{Post-quantum TLS in 5G.} Hanna et al.\ measured latency, bytes and message counts for Falcon-512, Dilithium2 and SPHINCS$^+$ certificates in the 5G control plane on local and cloud testbeds and found Falcon-512 the most practical choice~\cite{hanna2024integrating}. Attema et al.\ ran hybrid post-quantum TLS across ten core NFs and concluded that the 5G core can support PQC without inherent issues~\cite{attema2025post}. Neither work considers intrusion detection.
+
+\textit{Post-quantum traffic and IDS.} Li et al.\ trained five encrypted-traffic classifiers on paired classical and hybrid post-quantum traffic from 195 websites and found that models trained on classical traffic lost 32--75\% of their accuracy on post-quantum traffic, with packet length the dominant feature~\cite{li2026colossus}. A 2026 study showed that post-quantum TLS amplifies handshake-exhaustion attacks and that two representative IDS, Exosphere and HyperVision, failed to detect them~\cite{lee2026security}. The CIC-PQC\_OAV dataset provides 40,010 web TLS~1.3 sessions with classical and post-quantum algorithms, built to study cases where post-quantum traffic is mistaken for anomalies~\cite{mills2025pqcoav}. Commercial firewalls can detect and log post-quantum sessions but cannot decrypt them~\cite{paloalto2025pqc}.
+
+Table~\ref{tab:lit} summarizes the gap. No existing work measures how IDS behave on post-quantum traffic in the 5G control plane.
+
+\begin{table*}[t]
+\centering
+\caption{Comparison of existing work with this study}
+\label{tab:lit}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{3.6cm}cccccp{5.2cm}@{}}
+\toprule
+\textbf{Work} & \textbf{5G} & \textbf{PQ key exch.} & \textbf{PQ signatures} & \textbf{Attacks} & \textbf{Migration mix} & \textbf{Limitation for this problem}\\
+\midrule
+Anderson et al.~\cite{anderson2018deciphering} & -- & -- & -- & \checkmark & -- & Pre-PQ encrypted-traffic features only\\
+5G-NIDD~\cite{samarakoon20225g} & \checkmark & -- & -- & \checkmark & -- & No TLS/PQ handshake variation\\
+Hanna et al.~\cite{hanna2024integrating} & \checkmark & -- & \checkmark & -- & -- & Performance only; no attacks, no variance\\
+Attema et al.~\cite{attema2025post} & \checkmark & \checkmark & \checkmark & -- & -- & Performance only\\
+Li et al.~\cite{li2026colossus} & -- & \checkmark & -- & -- & \checkmark & Website fingerprinting, not intrusion detection\\
+Handshake exhaustion~\cite{lee2026security} & -- & \checkmark & -- & \checkmark & -- & Web TLS; one attack type\\
+CIC-PQC\_OAV~\cite{mills2025pqcoav} & -- & \checkmark & ML-DSA-65 & \checkmark & -- & Web TLS; no SLH-DSA/FN-DSA; handshakes $\le$18.5\,kB\\
+\midrule
+\textbf{This study} & \checkmark & -- & \checkmark & -- & -- & Benign traffic only; one testbed\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Proposed System}
+
+\textit{Research approach.} The study proceeded in four stages (Fig.~\ref{fig:pipeline}): capturing labeled classical and post-quantum traffic on our 5G testbed, extracting flow and handshake features, analyzing how each feature shifts per signature algorithm, and evaluating existing IDS on the result. Section~\ref{sec:progress} reports these stages, and Section~\ref{sec:discussion} uses their results to design a crypto-state-aware detector.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{figures/proposed_research.pdf}
+    \caption{Research pipeline}
+    \label{fig:pipeline}
+\end{figure}
+
+\textit{Data selection.} The primary data were captured on the Open5GS~\cite{open5gs} and UERANSIM~\cite{ueransim} testbed of~\cite{hanna2024integrating}, which supports RSA, ECDSA, Falcon-512, Dilithium2 and SPHINCS$^+$ certificates on its TLS tunnels. 5G-NIDD~\cite{samarakoon20225g} provided the training data for the supervised baseline.
+
+\textit{Analysis of prior measurements.} We analyzed the averages reported for our testbed~\cite{hanna2024integrating}. Fig.~\ref{fig:nrf-registration} shows NRF--SCP registration relative to classical RSA-TLS. Bytes grow by 6.8\% with Falcon-512, 38.2\% with Dilithium2 and 276.4\% with SPHINCS$^+$, and latency by 20\%, 120\% and 441\%. Table~\ref{tab:z} applies a simple byte-count detector trained on RSA traffic ($z=(B-\mu)/\sigma$, alert when $z>3$). Every benign SPHINCS$^+$ registration is an alert, and Dilithium2 (standardized as ML-DSA) falls on either side of the threshold depending on a variance that has not been measured. The analysis also shows environment confounding: the SPHINCS$^+$-to-RSA latency ratio is 5.41 locally but only 1.37 in the cloud. Any dataset in which cryptographic state and environment are correlated would teach a model the environment rather than the attack.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{figures/nrf_scp_ratio.png}
+    \caption{NRF–SCP registration (local testbed) relative to RSA-TLS, computed from the measurements in \cite{hanna2024integrating}.}
+    \label{fig:nrf-registration}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{z-scores of benign registrations under an RSA-trained byte detector ($\mu=15{,}778$\,B~\cite{hanna2024integrating}; $\sigma$ assumed)}
+\label{tab:z}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Certificate} & \textbf{Bytes} & \textbf{$z$ ($\sigma{=}5\%\mu$)} & \textbf{$z$ ($\sigma{=}20\%\mu$)}\\
+\midrule
+RSA (training) & 15,778 & 0.00 & 0.00\\
+Falcon-512 & 16,851 & 1.36 & 0.34\\
+Dilithium2 & 21,801 & 7.63 & 1.91\\
+SPHINCS$^+$ & 59,392 & 55.28 & 13.82\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The operational consequence follows from Eq.~\eqref{eq:bayes}. If a fraction $m$ of links has migrated, the network-wide false-positive rate is $\mathrm{FPR}(m)=(1-m)\,\mathrm{FPR}_{\mathrm{cl}}+m\,\mathrm{FPR}_{\mathrm{PQ}}$. With illustrative values $\pi=1\%$, $\mathrm{TPR}=0.95$, $\mathrm{FPR}_{\mathrm{cl}}=1\%$ and benign post-quantum traffic always flagged ($\mathrm{FPR}_{\mathrm{PQ}}=100\%$), precision falls from 49.0\% at $m=0$ to 3.6\% at $m=25\%$: 96 of every 100 alerts are false. Raising the threshold to admit SPHINCS$^+$ registrations would instead leave a blind margin of $59{,}392-15{,}778=43{,}614$ bytes per registration on links still using RSA.
+
+% ==========================================================================
+\section{Experiments and Results}\label{sec:progress}
+% ==========================================================================
+The analysis above uses published averages and an idealized byte detector. To test how real detectors behave, we ran three published IDS on packet captures from our testbed (Table~\ref{tab:detectors}). In every experiment all test traffic is benign, so every alert is a false positive.
+
+\subsection{Data Audit of Existing Captures}\label{sec:audit}
+We inventoried 107 existing packet captures with \texttt{tshark}, recording MD5 hash, TLS version, key-share group, host pairs and ports. The audit found problems that any analysis must control for:
+\begin{itemize}
+  \item \textbf{Duplicates:} seven pairs of byte-identical captures stored under different names, leaving 100 unique captures.
+  \item \textbf{Silent overwrites:} six captures were lost in the original feature extraction because a \texttt{.pcap} and a \texttt{.pcapng} with the same name mapped to one output file.
+  \item \textbf{Mixed configurations:} captures differ in key-exchange group (X25519 in 47 captures; Open Quantum Safe group 0x023A in 16, whose 800-byte client and 768-byte server key shares match the Kyber-512 public key and ciphertext), TLS version (1.2 vs.\ 1.3), host pairs and environment (local vs.\ cloud).
+  \item \textbf{Missing handshakes:} some TLS captures start after the tunnel was established.
+  \item \textbf{Background traffic:} cloud captures include SSH from internet scanners and DNS bursts.
+  \item \textbf{Segmentation offload:} TCP segments of up to 2,882 bytes show that offload was enabled during capture, so packet counts and sizes differ from what an on-wire sensor would see.
+  \item \textbf{Unreadable files:} Argus cannot process three \texttt{.pcapng} captures (IMS/VoLTE traffic), which are excluded from Experiment~1.
+\end{itemize}
+For the Kitsune and Exosphere experiments we therefore used one consistent cohort: one host pair, X25519, TLS~1.3, tunnel traffic only, duplicates removed. It contains three classical captures (RSA, RSA, ECDSA) and two captures each of Falcon-512, Dilithium2 and SPHINCS$^+$, each holding three TLS connections.
+
+\subsection{Experiment 1: Supervised IDS Trained on 5G-NIDD}\label{sec:exp1}
+\textit{Setup.} We reproduced a Random Forest~\cite{breiman2001random} on 5G-NIDD~\cite{samarakoon20225g} using the ten features with the highest ANOVA F-score. Two variants were trained:
+\begin{itemize}
+  \item \textbf{v1:} includes the Argus fields \texttt{Seq} and \texttt{Offset}.
+  \item \textbf{v2:} replaces them with \texttt{State\_ECO} and the source mean packet size.
+\end{itemize}
+Our captures were converted to flows with Argus~\cite{argus}, the tool used to build 5G-NIDD.
+
+\textit{Results.} After removing duplicates there were 915 flows, of which 107 are TLS tunnel flows.
+\begin{itemize}
+  \item \textbf{v1} raised no alerts (95\% upper bound on TLS flows: 3.4\%).
+  \item \textbf{v2} raised five alerts (0.55\%). Four were SSH connections from internet hosts to our cloud VM, which are plausibly real scanning. The fifth was a 3-packet TLS fragment scored at the 0.5 boundary.
+  \item No post-quantum configuration produced a false positive.
+\end{itemize}
+
+\textit{Interpretation: the detector is blind, not robust.} Table~\ref{tab:exp1} shows that post-quantum signatures increase server-to-client bytes eightfold from ECDSA to SPHINCS$^+$, yet the model's mean probability of ``malicious'' does not move. Unlike the byte detector of Table~\ref{tab:z}, the model cannot react, for three reasons:
+\begin{itemize}
+  \item \textbf{No volume features.} Neither variant uses any byte-volume feature. The only size feature, \texttt{sMeanPktSz}, measures the client side; setting it to any value from 60 to 1,500 bytes flags none of the TLS flows.
+  \item \textbf{Artifact features in v1.} \texttt{Seq} and \texttt{Offset}, the Argus record number and file offset, carry 55\% of its feature importance.
+  \item \textbf{TTL dominates v2.} TTL carries 38\% of its importance. Setting the TTL of our 107 benign TLS flows to 63 (106 had 64) raises the share flagged from 0.9\% to 87.9\%, so the model has partly learned the 5G-NIDD topology, a shortcut feature~\cite{arp2022and}.
+\end{itemize}
+This result supports the \emph{blind} failure mode.
+
+\begin{table}[t]
+\centering
+\caption{Experiment 1: server-to-client bytes and the 5G-NIDD Random Forest (v2) score on benign TLS~1.3 + X25519 flows ($\ge$8 packets)}
+\label{tab:exp1}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Signature} & \textbf{Flows} & \textbf{Median s$\to$c bytes} & \textbf{Mean $P$(malicious)}\\
+\midrule
+ECDSA & 7 & 2,367 & 0.11\\
+RSA & 12 & 3,309 & 0.10\\
+Falcon-512 & 17 & 4,352 & 0.12\\
+Dilithium2 & 13 & 8,109 & 0.08\\
+SPHINCS$^+$ & 8 & 18,880 & 0.07\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Experiment 2: Anomaly Detector, Kitsune}\label{sec:exp2}
+\textit{Setup.} Kitsune~\cite{mirsky2018kitsune,kitsunepy} is a published, unsupervised NIDS that computes 100 damped packet-size and timing statistics per packet and scores each packet with an ensemble of autoencoders (reconstruction RMSE). We used the cohort of Section~\ref{sec:audit} and the following protocol:
+\begin{itemize}
+  \item \textbf{Folds:} three-fold leave-one-classical-capture-out.
+  \item \textbf{Training:} Kitsune was trained on the two remaining classical captures, repeated 40 times (3,600 packets; default settings, fixed seed).
+  \item \textbf{Threshold:} the 99th percentile of RMSE on a replay of the training captures.
+  \item \textbf{Testing:} the held-out classical capture and all post-quantum captures.
+\end{itemize}
+
+\textit{Finding 1: carry-over between test segments.} When all test captures were placed in one timeline with 10\,s gaps, Kitsune's damped statistics (slowest half-life $\approx$100\,s) carried over from one capture to the next. A Falcon capture scored on its own had a median RMSE of 0.12--0.14; scored right after a SPHINCS$^+$ capture, it had 1.65--1.76, about twelve times higher. We therefore score every test capture in its own timeline, continuing from a copy of the trained detector. With that change, the two captures of each configuration agree within about 2\% (7\% for SPHINCS$^+$ in one fold). Carry-over may itself matter in deployment: after a heavy post-quantum handshake, subsequent traffic on the same host pair scores higher for some time.
+
+\textit{Finding 2: scores rise with signature size.} Table~\ref{tab:exp2} and Fig.~\ref{fig:exp2} give results with one timeline per test capture.
+\begin{itemize}
+  \item In all three folds, anomaly scores increase from held-out classical to Falcon-512, Dilithium2 and SPHINCS$^+$.
+  \item The threshold-free AUC against held-out classical traffic is 0.63--0.71 for Falcon, 0.93 for Dilithium and 0.98 for SPHINCS$^+$.
+  \item Falcon, the smallest post-quantum signature, is only weakly separated from classical traffic. Dilithium and SPHINCS$^+$ are strongly separated.
+\end{itemize}
+The ordering matches the byte growth in Table~\ref{tab:z}. This result supports the \emph{brittle} failure mode.
+
+\begin{table}[t]
+\centering
+\caption{Experiment 2: Kitsune, one timeline per test capture (three folds)}
+\label{tab:exp2}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Test traffic} & \makecell[r]{\textbf{Median}\\\textbf{RMSE}} & \makecell[r]{\textbf{$\times$ held-}\\\textbf{out}} & \makecell[r]{\textbf{AUC vs}\\\textbf{held-out}} & \makecell[r]{\textbf{Packets}\\\textbf{flagged}}\\
+\midrule
+Held-out classical & 0.095 & 1.0 & -- & 31--53\%\\
+Falcon-512 & 0.135 & 1.4 & 0.63--0.71 & 51--68\%\\
+Dilithium2 & 0.269 & 2.8 & 0.93 & 94--100\%\\
+SPHINCS$^+$ & 2.00 & 21 & 0.98 & 96--100\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=12pt, width=\columnwidth, height=4.6cm,
+  symbolic x coords={Held-out classical,Falcon-512,Dilithium2,SPHINCS+},
+  xtick=data, ymode=log, ymin=0.05, ymax=5, log origin=infty,
+  ylabel={Median RMSE (log)}, tick label style={font=\scriptsize}, label style={font=\small},
+  nodes near coords, point meta=explicit symbolic, every node near coord/.append style={font=\scriptsize},
+  enlarge x limits=0.15]
+\addplot[fill=blue!55, draw=none] coordinates {(Held-out classical,0.095)[0.095] (Falcon-512,0.135)[0.135] (Dilithium2,0.269)[0.269] (SPHINCS+,2.00)[2.00]};
+\end{axis}
+\end{tikzpicture}
+\caption{Experiment 2: median Kitsune RMSE per test configuration, averaged over three folds.}
+\label{fig:exp2}
+\end{figure}
+
+\textit{Limitations.}
+\begin{itemize}
+  \item \textbf{Small baseline.} Kitsune saw only two distinct classical captures, so it flagged 31--53\% of held-out classical packets. The experiment therefore measures the direction and ordering of the effect, not an operating false-positive rate.
+  \item \textbf{No significance test.} At handshake level every configuration, including held-out classical, has every handshake flagged, so no test can reach significance.
+  \item \textbf{Correlated packets.} Packet-level rates are not independent observations.
+  \item \textbf{Offload.} The captures were taken with segmentation offload enabled.
+\end{itemize}
+
+\subsection{Experiment 3: Packet-Length Detector, Exosphere}\label{sec:exp3}
+\textit{Setup.} Exosphere~\cite{fu2024exosphere} detects flooding traffic inside encrypted tunnels. Because a tunnel hides every header and payload byte, it uses only what an outside observer can still see: the sequence of packet lengths and their timing. Each packet is encoded as its length (divided by 1,500) and its inter-arrival time (capped at 100\,$\mu$s), and a one-dimensional U-Net labels every packet in a 500-packet window as attack or benign. Its premise is that floods send many packets of similar length in dense bursts, whereas benign traffic does not. We used the authors' released model and loss code unchanged and reimplemented their featurization exactly.
+
+Exosphere is supervised, so it must be trained on attack traffic. The authors' dataset could not be downloaded in our environment, so we synthesized flood episodes (SYN, ICMP and fixed-size UDP floods with mean inter-arrival times of 2--50\,$\mu$s) and overlaid them on replays of our classical captures, so that about 40\% of training packets were attacks. The protocol followed Experiment~2: three-fold leave-one-classical-capture-out, three seeds per fold (9 models), 15 epochs, and the released alert threshold (logit $>0$). Each test capture was replayed 300 times on its own timeline.
+
+\textit{Results.} All 9 models detected the synthetic floods (validation TPR $\ge$0.998, FPR $\le$0.2\%). Table~\ref{tab:exp3} gives the results on benign traffic.
+\begin{itemize}
+  \item Held-out classical traffic was almost never flagged (median 0\% of packets).
+  \item Every post-quantum configuration was flagged in almost every replay, and the share of flagged packets grew with signature size, to 38\% for SPHINCS$^+$.
+  \item The flagged packets are the server's certificate flight and the ACKs between its segments. These are dense runs of back-to-back packets, which is what Exosphere learned to call a flood. In an inspected model, the only Falcon-512 packets flagged were the extra 443-byte segment that follows the certificate and the ACK after it.
+  \item The pattern was the same when amplification floods (near-MTU packets) were added to training and when segmentation offload was undone by splitting large frames into on-wire 1,514-byte frames: SPHINCS$^+$ 38--47\% of packets flagged, held-out classical $\le$0.4\%.
+\end{itemize}
+The packet-level AUC is lower than for Kitsune (0.58--0.67) because most packets, such as ACKs and application data, do not change with post-quantum TLS; the alerts are concentrated in the handshake. This is further evidence for the \emph{brittle} failure mode, now from a supervised detector.
+
+\begin{table}[t]
+\centering
+\caption{Experiment 3: Exosphere trained on classical traffic and synthetic floods (9 models: 3 folds $\times$ 3 seeds). Replays alerting: share of capture replays (3 TLS connections each) with at least one alert. Median (range) across models; AUC is the mean.}
+\label{tab:exp3}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Test traffic} & \makecell[r]{\textbf{Packets}\\\textbf{flagged}} & \makecell[r]{\textbf{Replays}\\\textbf{alerting}} & \makecell[r]{\textbf{AUC vs}\\\textbf{held-out}}\\
+\midrule
+Held-out cl. & 0.0\% (0--3.3) & 0\% (0--50) & --\\
+Falcon-512 & 4.8\% (3.8--10.9) & 100\% (76--100) & 0.58\\
+Dilithium2 & 7.8\% (5.0--9.8) & 99.7\% (99.7--100) & 0.62\\
+SPHINCS$^+$ & 38.4\% (32.8--40.2) & 100\% (100--100) & 0.67\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textit{Limitations.} The attack traffic is synthetic, so the operating point may differ from a model trained on the authors' traces. Replays are copies of the same few captures, not independent runs, so no significance test is possible; one of the nine models alerted in half of its held-out classical replays, which shows the variance a larger capture must estimate. Exosphere was not tested on attack traffic that uses post-quantum handshakes.
+
+\subsection{Summary of Findings}
+\begin{itemize}
+  \item \textbf{Established:}
+  \begin{itemize}
+    \item Post-quantum signatures change the traffic observables that IDS rely on.
+    \item A supervised IDS trained on a public 5G dataset is blind to these changes.
+    \item Two detectors that see packet sizes and timing, one unsupervised and one supervised, flag benign post-quantum traffic, increasingly so with signature size.
+    \item The flagged packets are the certificate flight, the part of the handshake that post-quantum signatures enlarge.
+  \end{itemize}
+  \item \textbf{Outside the scope of this study:}
+  \begin{itemize}
+    \item Operating false-positive rates for each configuration from independent runs.
+    \item Statistical significance.
+    \item Whether the detectors also miss attacks that use post-quantum handshakes.
+  \end{itemize}
+\end{itemize}
+
+% ==========================================================================
+\section{Discussion: Why Each Detector Succeeded or Failed}\label{sec:discussion}
+% ==========================================================================
+The three detectors received the same benign traffic yet behaved very differently. Table~\ref{tab:detectors} explains the difference with one question: \emph{can the detector's features see what post-quantum TLS changes, and what does the detector do with a change it has never seen?}
+
+\begin{table*}[t]
+\centering
+\caption{Why the three detectors behaved differently on benign post-quantum traffic}
+\label{tab:detectors}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{2.5cm}p{3.2cm}p{1.8cm}p{3.5cm}p{4.0cm}@{}}
+\toprule
+\textbf{Detector} & \textbf{What it looks at} & \textbf{Sees PQ change?} & \textbf{Observed behavior} & \textbf{Failure mode}\\
+\midrule
+5G-NIDD Random Forest (Exp.~1) & Argus flow fields; top features TTL, record index, file offset & No & No false alarms; score flat while s$\to$c bytes grow $8\times$ & \emph{Blind}: quiet because it cannot see, not because it understands\\
+Kitsune (Exp.~2) & 100 damped packet-size and timing statistics & Yes & Scores rise with signature size; AUC 0.93 (Dilithium), 0.98 (SPHINCS$^+$) & \emph{Brittle}: any unfamiliar shape is anomalous, benign or not\\
+Exosphere (Exp.~3) & Packet-length sequence and timing only & Yes (directly) & Classical replays $\approx$0\% flagged; PQ replays $\approx$100\%; SPHINCS$^+$ 38\% of packets & \emph{Brittle}: a dense certificate flight looks like a short flood\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{5G-NIDD Random Forest: Quiet but Blind}
+\textit{Why it appeared to work.} The model raised no false alarms on any post-quantum configuration (Section~\ref{sec:exp1}). Taken at face value, that looks like robustness.
+
+\textit{Why it did not.} The model cannot react to post-quantum TLS because none of its inputs change with it. It uses no byte-volume feature, and its only size feature measures the client side, while post-quantum certificates grow the server side. Its decisions rest on artifacts: the Argus record index and file offset (55\% of importance in v1) and TTL (38\% in v2). Shifting the TTL of benign flows by one hop flipped 87.9\% of them to ``malicious.'' The model learned the topology of the 5G-NIDD testbed, not the behavior of attacks~\cite{arp2022and}. A detector that cannot see a 43.6\,kB change in benign handshakes (Table~\ref{tab:z}) will also miss an attack that hides in that change.
+
+\subsection{Kitsune: Sensitive but Brittle}
+\textit{Why it worked.} Kitsune measures packet sizes and timing, so it saw the change clearly. In all three folds its scores rose in the same order as the byte growth: held-out classical $<$ Falcon-512 $<$ Dilithium2 $<$ SPHINCS$^+$ (Table~\ref{tab:exp2}). This dose--response pattern is what a detector that genuinely tracks post-quantum overhead should produce.
+
+\textit{Why it did not.} Kitsune flags anything unfamiliar, and it has no way to know that a larger handshake is expected. It cannot distinguish a new signature algorithm from a new attack, so 94--100\% of Dilithium and 96--100\% of SPHINCS$^+$ packets were flagged. Two further problems come from its design. Its baseline was undertrained, so even held-out classical traffic was flagged at 31--53\%. Its damped statistics carry memory: after a SPHINCS$^+$ handshake, later traffic on the same host pair scored about twelve times higher (Section~\ref{sec:exp2}). Falcon-512, whose overhead is small, was only weakly separated (AUC 0.63--0.71), which shows that the detector reacts to bytes, not to cryptography.
+
+\subsection{Exosphere: Right Signal, Wrong Prior}
+\textit{Why it worked.} Exosphere looks at exactly the observables that post-quantum TLS changes: packet lengths and spacing. It needs no headers or payload, so it applies to the TLS tunnels of our testbed as it does to the tunnels it was designed for~\cite{fu2024exosphere}. It learned the synthetic floods almost perfectly and left classical handshakes alone (Table~\ref{tab:exp3}).
+
+\textit{Why it did not.} Its notion of an attack is a dense run of correlated packets. A post-quantum handshake produces exactly such a run: the certificate chain is sent as back-to-back full-size segments with microsecond gaps, interleaved with ACKs. Experiment~3 confirms this. Classical handshakes were almost never flagged, while nearly every post-quantum replay raised an alert, and the flagged packets were precisely the certificate flight. The same cause can also produce the opposite error. A post-quantum handshake-exhaustion attack consists of many legitimate-looking post-quantum handshakes, and the 2026 handshake-exhaustion study reported that Exosphere did not detect it~\cite{lee2026security}. Packet length and timing alone cannot separate ``a burst because of the certificate'' from ``a burst because of the attacker.''
+
+\subsection{Common Root Cause}
+The three detectors fail for one shared reason: none of them has a variable for the cryptographic state of a connection. Each one models traffic as $P(x)$ or $P(y\mid x)$ over observables $x$, while post-quantum migration changes $P(x\mid y{=}0)$ without changing the label. This is a label-preserving distribution shift (Eq.~\eqref{eq:bayes} shows its cost). A detector without a state variable has only two options: ignore the shift (blind, the Random Forest) or treat it as an attack or anomaly (brittle, Kitsune and Exosphere). Neither option distinguishes \emph{expected} change caused by a known cryptographic upgrade from \emph{unexplained} change caused by an attacker.
+
+\subsection{Proposed Solution: Crypto-State-Aware Detection}
+The fix is to make the cryptographic state an explicit input and to explain away the part of the shift that cryptography predicts.
+
+\begin{enumerate}
+  \item \textbf{Infer the state from plaintext.} The key-exchange group is visible in the \texttt{ServerHello}. The signature algorithm is encrypted in TLS~1.3, but the size of the certificate flight identifies it, because the algorithms differ by kilobytes (Table~\ref{tab:exp1}). A small classifier on record lengths gives an inferred state $\hat c$.
+  \item \textbf{Predict the expected overhead.} For state $c$, the expected handshake size is
+  \begin{equation}
+  \hat B_c = B_0 + K(c) + A(c),
+  \label{eq:expected}
+  \end{equation}
+  where $B_0$ is the classical baseline and $K(c)$ and $A(c)$ are the key-exchange and authentication bytes of Eq.~\eqref{eq:auth}, computed from standardized key and signature sizes.
+  \item \textbf{Score the residual, not the raw value.} The detector scores $r = (B - \hat B_c)/\sigma_c$ and the analogous residuals for packet counts, burst length and timing, with $\sigma_c$ estimated from benign runs of state $c$ only. A benign SPHINCS$^+$ handshake then has a residual near zero; a flood or an exhaustion attack does not.
+  \item \textbf{Calibrate per state.} Thresholds are set separately for each state, $\tau_c = Q_{1-\alpha}(\{s(x): y{=}0, c\})$, so that the false-positive rate is bounded by $\alpha$ in every state, not only on average.
+  \item \textbf{Check consistency.} An alert is raised when the inferred state $\hat c$ differs from the operator's planned state for that link. This targets downgrade attacks, which no detector in Table~\ref{tab:detectors} can see.
+  \item \textbf{Repair the supervised baseline.} For the Random Forest, remove topology and bookkeeping features (TTL, hop counts, record indices, offsets) and add direction-specific volume features, so that it can see the change before it is asked to tolerate it.
+\end{enumerate}
+
+Steps 1--5 need only \emph{benign} traffic from a new state, which an operator can capture during a planned migration. No attack examples for the new algorithm are required.
+
+\subsection{From Anomaly to Explanation}
+With these changes the IDS stops treating post-quantum TLS as an unexplained anomaly and starts treating it as a measured, predictable variable. The byte cost of each algorithm is known from its standard (Eq.~\eqref{eq:auth}), the detector checks observed traffic against that prediction, and only the unexplained residual counts as evidence of an attack. This turns each detector claim into a testable hypothesis: the residual of benign post-quantum traffic should be indistinguishable from that of classical traffic, and the per-state false-positive rate should stay at $\alpha$ for every algorithm, including algorithms held out of training. By doing this, the IDS will understand post-quantum cryptography more scientifically: it will know \emph{why} the traffic changed, separate the change that cryptography predicts from the change that an attacker causes, and report its errors per cryptographic state with measured confidence.
+
+% ==========================================================================
+\section{Limitations and Future Work}\label{sec:future}
+% ==========================================================================
+\subsection{Limitations}
+\begin{itemize}
+  \item \textbf{Number of independent runs.} Experiments~2 and~3 use three classical captures and two captures per post-quantum configuration, each holding three TLS connections. They establish the direction and ordering of the effect, but not operating false-positive rates with confidence intervals, and no significance test is possible.
+  \item \textbf{Benign traffic only.} All test traffic was benign. Whether the detectors also miss attacks that resemble post-quantum handshakes, as reported for web TLS~\cite{lee2026security}, was not measured on our testbed.
+  \item \textbf{Synthetic attack data for Exosphere.} Exosphere was trained on synthetic floods because the authors' traces were not available to us; its operating point may differ with real attack traces.
+  \item \textbf{Capture conditions.} Segmentation offload was enabled during capture. Experiment~3 showed that undoing it does not change the conclusions, but on-wire packet counts differ from those analyzed.
+  \item \textbf{Proposed solution not yet evaluated.} The crypto-state-aware design of Section~\ref{sec:discussion} follows from the experiments but has not itself been implemented and tested.
+\end{itemize}
+
+\subsection{Future Work}
+\begin{enumerate}
+  \item \textbf{Larger capture.} Recapture 30--50 tunnel establishments per certificate type (RSA, ECDSA, Falcon-512, Dilithium2, SPHINCS$^+$) on one host pair, in randomized order~\cite{arp2022and}, with offload disabled, captures starting before tunnel setup, and management traffic removed. Classical runs are split by run into training, calibration and test sets.
+  \item \textbf{Attack runs.} Add SYN and UDP floods and a TLS handshake flood, each with classical and post-quantum certificates, to test whether the detectors miss attacks that resemble post-quantum handshakes.
+  \item \textbf{Operating false-positive rates.} Set thresholds on classical calibration runs at $\alpha=1\%$, $\tau = Q_{1-\alpha}(\{s(x): x\ \text{classical}\})$, and report $\mathrm{FPR}_c=P(\hat y{=}1\mid y{=}0,c)$ per configuration with exact 95\% confidence intervals and a one-sided Fisher test against held-out classical runs; substitute the results into Eq.~\eqref{eq:bayes} to estimate alert precision.
+  \item \textbf{Repaired supervised baseline.} Retrain the 5G-NIDD Random Forest without TTL, hop counts, record indices and offsets, and with direction-specific byte-volume features.
+  \item \textbf{Crypto-state-aware prototype.} Implement the design of Section~\ref{sec:discussion} on top of Kitsune and an Isolation Forest~\cite{liu2008isolation}, so that the only difference from the baselines is the state variable, and test whether $\mathrm{FPR}_c$ stays at $\alpha$ for every configuration, including one held out of training.
+\end{enumerate}
+
+\subsection{Reproducibility}
+All three experiments are packaged with their code, the 107 captures, intermediate flow files and results, and a README describing setup, protocol, results and known data issues. Re-running each experiment from the package reproduces the numbers in Tables~\ref{tab:exp1}, \ref{tab:exp2} and~\ref{tab:exp3}.
+
+% ==========================================================================
+\section{Conclusion}
+% ==========================================================================
+The migration to post-quantum TLS changes the size, packet structure and timing of benign traffic, the same signals that encrypted-traffic IDS depend on. Our analysis of prior 5G control-plane measurements shows byte increases of up to 276\% over classical TLS, enough to make every benign SPHINCS$^+$ registration an alert under a simple byte detector. Three published detectors, run on our testbed captures, show two failure modes:
+\begin{itemize}
+  \item A supervised IDS trained on 5G-NIDD is \emph{blind}: no false alarms, but a score that does not respond to an eightfold increase in handshake bytes, because its decisions rest on TTL and record-index artifacts.
+  \item Kitsune and Exosphere are \emph{brittle}: they see the change and treat it as abnormal. Kitsune's scores rise with signature size (AUC 0.93 for Dilithium, 0.98 for SPHINCS$^+$), and Exosphere raises an alert on nearly every post-quantum handshake because the certificate flight looks like a short flood.
+\end{itemize}
+The common cause is that none of the detectors knows the cryptographic state of the connection it is judging. We therefore propose crypto-state-aware detection: infer the state from the handshake, predict the overhead that the algorithm should add, score only the unexplained residual, and calibrate thresholds per state. By doing this, the IDS will understand post-quantum cryptography more scientifically: as a known and measurable change in traffic, rather than as an anomaly it cannot explain.
+
+% ==========================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references_v2}
+
+\end{document}
